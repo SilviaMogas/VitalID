@@ -19,6 +19,39 @@ const CSRF_EXEMPT_PREFIXES = [
 ];
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+// Hosts that must never be redirected to HTTPS (local dev, tests, previews).
+const INSECURE_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
+
+// Redirect plain-HTTP requests to HTTPS. Only fires when the edge/origin
+// explicitly reports a non-https protocol via x-forwarded-proto, so local
+// dev (no such header) and health checks that hit the origin directly are
+// left untouched. 308 keeps the HTTP method and body intact.
+export function httpsRedirect(request: NextRequest): NextResponse | null {
+  if (process.env.NODE_ENV !== "production") return null;
+
+  const forwardedProto = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  if (!forwardedProto || forwardedProto === "https") return null;
+
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  const hostname = host.split(":")[0];
+  if (!hostname) return null;
+  if (INSECURE_LOCAL_HOSTS.has(hostname) || hostname.endsWith(".localhost") || hostname.endsWith(".local")) {
+    return null;
+  }
+
+  const redirectUrl = new URL(request.url);
+  redirectUrl.protocol = "https:";
+  if (redirectUrl.port === "80") redirectUrl.port = "";
+  return NextResponse.redirect(redirectUrl, 308);
+}
+
 export function csrfRejection(request: NextRequest): NextResponse | null {
   const { pathname } = new URL(request.url);
   if (!pathname.startsWith("/api/") || SAFE_METHODS.has(request.method)) return null;
@@ -81,6 +114,9 @@ function cookieOpts(maxAge: number) {
 }
 
 export async function middleware(request: NextRequest) {
+  const redirected = httpsRedirect(request);
+  if (redirected) return redirected;
+
   const rejected = csrfRejection(request);
   if (rejected) return rejected;
 
