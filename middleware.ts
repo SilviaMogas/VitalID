@@ -19,6 +19,27 @@ const CSRF_EXEMPT_PREFIXES = [
 ];
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+// Security headers applied to every response that leaves the middleware
+// (gate rejections and pass-throughs alike). Existing values are never
+// overwritten, so anything set downstream is preserved. Static assets are
+// excluded by the matcher below; documents and API routes are all covered.
+const SECURITY_HEADERS: Record<string, string> = {
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Frame-Options": "DENY",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-src https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https:; object-src 'none'",
+};
+
+function applySecurityHeaders(response: NextResponse): NextResponse {
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!response.headers.has(key)) response.headers.set(key, value);
+  }
+  return response;
+}
+
 export function csrfRejection(request: NextRequest): NextResponse | null {
   const { pathname } = new URL(request.url);
   if (!pathname.startsWith("/api/") || SAFE_METHODS.has(request.method)) return null;
@@ -82,11 +103,11 @@ function cookieOpts(maxAge: number) {
 
 export async function middleware(request: NextRequest) {
   const rejected = csrfRejection(request);
-  if (rejected) return rejected;
+  if (rejected) return applySecurityHeaders(rejected);
 
   const at = request.cookies.get(ACCESS_COOKIE)?.value;
   const rt = request.cookies.get(REFRESH_COOKIE)?.value;
-  if (!rt || !needsRefresh(at)) return NextResponse.next();
+  if (!rt || !needsRefresh(at)) return applySecurityHeaders(NextResponse.next());
 
   const refreshed = await refreshTokens(rt);
   if (!refreshed) {
@@ -97,7 +118,7 @@ export async function middleware(request: NextRequest) {
     const response = NextResponse.next({ request });
     response.cookies.delete(ACCESS_COOKIE);
     response.cookies.delete(REFRESH_COOKIE);
-    return response;
+    return applySecurityHeaders(response);
   }
 
   request.cookies.set(ACCESS_COOKIE, refreshed.access_token);
@@ -105,7 +126,7 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next({ request });
   response.cookies.set(ACCESS_COOKIE, refreshed.access_token, cookieOpts(YEAR));
   response.cookies.set(REFRESH_COOKIE, refreshed.refresh_token, cookieOpts(YEAR));
-  return response;
+  return applySecurityHeaders(response);
 }
 
 export const config = {
