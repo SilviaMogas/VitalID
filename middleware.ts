@@ -19,25 +19,37 @@ const CSRF_EXEMPT_PREFIXES = [
 ];
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-// Security headers applied to every response that leaves the middleware
-// (gate rejections and pass-throughs alike). Existing values are never
-// overwritten, so anything set downstream is preserved. Static assets are
-// excluded by the matcher below; documents and API routes are all covered.
-const SECURITY_HEADERS: Record<string, string> = {
-  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "strict-origin-when-cross-origin",
-  "X-Frame-Options": "DENY",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-  "Content-Security-Policy":
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-src https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https:; object-src 'none'",
-};
+// Hosts that must never be redirected to HTTPS (local dev, tests, previews).
+const INSECURE_LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
 
-function applySecurityHeaders(response: NextResponse): NextResponse {
-  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
-    if (!response.headers.has(key)) response.headers.set(key, value);
+// Redirect plain-HTTP requests to HTTPS. Only fires when the edge/origin
+// explicitly reports a non-https protocol via x-forwarded-proto, so local
+// dev (no such header) and health checks that hit the origin directly are
+// left untouched. 308 keeps the HTTP method and body intact.
+export function httpsRedirect(request: NextRequest): NextResponse | null {
+  if (process.env.NODE_ENV !== "production") return null;
+
+  const forwardedProto = request.headers
+    .get("x-forwarded-proto")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  if (!forwardedProto || forwardedProto === "https") return null;
+
+  const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  const hostname = host.split(":")[0];
+  if (!hostname) return null;
+  if (INSECURE_LOCAL_HOSTS.has(hostname) || hostname.endsWith(".localhost") || hostname.endsWith(".local")) {
+    return null;
   }
-  return response;
+
+  const redirectUrl = new URL(request.url);
+  redirectUrl.protocol = "https:";
+  if (redirectUrl.port === "80") redirectUrl.port = "";
+  return NextResponse.redirect(redirectUrl, 308);
 }
 
 export function csrfRejection(request: NextRequest): NextResponse | null {
@@ -102,6 +114,9 @@ function cookieOpts(maxAge: number) {
 }
 
 export async function middleware(request: NextRequest) {
+  const redirected = httpsRedirect(request);
+  if (redirected) return redirected;
+
   const rejected = csrfRejection(request);
   if (rejected) return applySecurityHeaders(rejected);
 
