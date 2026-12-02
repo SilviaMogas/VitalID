@@ -118,11 +118,11 @@ export async function middleware(request: NextRequest) {
   if (redirected) return redirected;
 
   const rejected = csrfRejection(request);
-  if (rejected) return rejected;
+  if (rejected) return applySecurityHeaders(rejected);
 
   const at = request.cookies.get(ACCESS_COOKIE)?.value;
   const rt = request.cookies.get(REFRESH_COOKIE)?.value;
-  if (!rt || !needsRefresh(at)) return NextResponse.next();
+  if (!rt || !needsRefresh(at)) return applySecurityHeaders(NextResponse.next());
 
   const refreshed = await refreshTokens(rt);
   if (!refreshed) {
@@ -133,7 +133,7 @@ export async function middleware(request: NextRequest) {
     const response = NextResponse.next({ request });
     response.cookies.delete(ACCESS_COOKIE);
     response.cookies.delete(REFRESH_COOKIE);
-    return response;
+    return applySecurityHeaders(response);
   }
 
   request.cookies.set(ACCESS_COOKIE, refreshed.access_token);
@@ -141,7 +141,7 @@ export async function middleware(request: NextRequest) {
   const response = NextResponse.next({ request });
   response.cookies.set(ACCESS_COOKIE, refreshed.access_token, cookieOpts(YEAR));
   response.cookies.set(REFRESH_COOKIE, refreshed.refresh_token, cookieOpts(YEAR));
-  return response;
+  return applySecurityHeaders(response);
 }
 
 export const config = {
