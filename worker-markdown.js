@@ -52,7 +52,7 @@ function inlineTextLength(value) {
 function separateInlineBoundaries(source) {
   const inlineTags = "span|time|strong|b|em|i|code|small|abbr";
   const boundary = new RegExp(
-    `(<(${inlineTags})\\b[^>]*>[^<]*<\\/\\2>)(\\s*)(?=<(?:${inlineTags})\\b|[\\p{L}\\p{N}])`,
+    `(<(${inlineTags})\\b[^>]*>(?:(?!<\\/\\2>)[\\s\\S])*<\\/\\2>)(\\s*)(?=(?:<\\/(?:${inlineTags})\\s*>)*<(?:${inlineTags})\\b|[\\p{L}\\p{N}])`,
     "giu",
   );
   return String(source ?? "").replace(boundary, (match, element, _tag, whitespace) => {
@@ -188,8 +188,8 @@ export function htmlToMarkdown(html, sourceUrl) {
 
   source = source
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<(?:script|style|svg|template|iframe|object|canvas)\b[\s\S]*?<\/(?:script|style|svg|template|iframe|object|canvas)>/gi, " ")
-    .replace(/<(?:nav|form|button|select|textarea)\b[\s\S]*?<\/(?:nav|form|button|select|textarea)>/gi, " ");
+    .replace(/<(script|style|svg|template|iframe|object|canvas)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(nav|form|button|select|textarea)\b[\s\S]*?<\/\1>/gi, " ");
   source = separateInlineBoundaries(stripAriaHidden(applyAriaLabels(source)));
 
   source = convertImages(source, sourceUrl);
