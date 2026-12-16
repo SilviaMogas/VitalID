@@ -57,10 +57,16 @@ function separateInlineBoundaries(source) {
     `(<(${inlineTags})\\b[^>]*>(?:(?!<\\/\\2>)[\\s\\S])*<\\/\\2>)(\\s*)(?=(?:<\\/(?:${inlineTags})\\s*>)*<(?:${inlineTags})\\b|[\\p{L}\\p{N}])`,
     "giu",
   );
-  return String(source ?? "").replace(boundary, (match, element, _tag, whitespace) => {
-    if (whitespace || inlineTextLength(element) <= 1) return match;
-    return `${element}${INLINE_BOUNDARY}`;
-  });
+  const imageBoundary = new RegExp(
+    `(<img\\b[^>]*>)(?=<(?:${inlineTags}|a)\\b|[\\p{L}\\p{N}])`,
+    "giu",
+  );
+  return String(source ?? "")
+    .replace(imageBoundary, `$1${INLINE_BOUNDARY}`)
+    .replace(boundary, (match, element, _tag, whitespace) => {
+      if (whitespace || inlineTextLength(element) <= 1) return match;
+      return `${element}${INLINE_BOUNDARY}`;
+    });
 }
 
 function stripAriaHidden(source) {
@@ -397,7 +403,7 @@ export async function withLlmsMarkdownNote(response, pathname) {
   const note = `
 ## Markdown representations
 
-Public pages have Markdown representations for AI agents. Either send an \`Accept: text/markdown\` request header to the page URL, or append \`.md\` to the page path (the homepage is \`/index.md\`). Markdown is intentionally available only for public pages; private, authenticated, API and transactional routes are excluded.
+Crawlable public pages included in the site Markdown allowlist have Markdown representations for AI agents. Either send an \`Accept: text/markdown\` request header to the page URL, or append \`.md\` to the page path (the homepage is \`/index.md\` where included). Markdown intentionally excludes private, authenticated, API, transactional and noindex routes.
 `;
   const headers = new Headers(response.headers);
   headers.delete("content-length");
