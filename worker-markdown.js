@@ -117,9 +117,21 @@ function convertImages(source, baseUrl) {
   });
 }
 
+
+function cleanAnchorLabel(value) {
+  const broken = String(value ?? "")
+    .replace(/<br\s*\/?\s*>/gi, "\n")
+    .replace(/<\/?(?:p|div|section|article|main|aside|ul|ol|dl|dt|dd|li|table|thead|tbody|tr|td|th|blockquote|h[1-6]|figure|figcaption)\b[^>]*>/gi, "\n");
+  return decodeEntities(broken.replace(/<[^>]*>/g, ""))
+    .split(/\n+/)
+    .map((part) => part.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(" — ");
+}
+
 function convertAnchors(source, baseUrl) {
   return source.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (_match, attrs, inner) => {
-    const label = cleanInline(inner);
+    const label = cleanAnchorLabel(inner);
     const href = absoluteUrl(readAttribute(attrs, "href"), baseUrl);
     if (!href) return label ? escapeMarkdownText(label) : " ";
     const text = label || href;
@@ -284,7 +296,18 @@ export async function maybeServeMarkdown(request, fetchHtml, isPublicPage) {
     method: "GET",
     redirect: "manual",
   });
-  const upstream = await fetchHtml(htmlRequest);
+  let upstream = await fetchHtml(htmlRequest);
+  if ([301, 302, 303, 307, 308].includes(upstream.status)) {
+    const location = upstream.headers.get("location");
+    if (location) {
+      const redirectUrl = new URL(location, htmlUrl);
+      upstream = await fetchHtml(new Request(redirectUrl.toString(), {
+        headers,
+        method: "GET",
+        redirect: "manual",
+      }));
+    }
+  }
   if (upstream.status === 404) {
     return new Response("Not found", {
       status: 404,
