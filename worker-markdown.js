@@ -135,6 +135,10 @@ function convertAnchors(source, baseUrl) {
     const href = absoluteUrl(readAttribute(attrs, "href"), baseUrl);
     if (!href) return label ? escapeMarkdownText(label) : " ";
     const text = label || href;
+    const parts = text.split(" — ").map((part) => part.trim()).filter(Boolean);
+    if (parts.length > 1) {
+      return `[${escapeMarkdownText(parts[0])}](${href}) — ${escapeMarkdownText(parts.slice(1).join(" — "))}`;
+    }
     return `[${escapeMarkdownText(text)}](${href})`;
   });
 }
@@ -273,6 +277,18 @@ function appendVary(headers, value) {
   if (!values.includes(value.toLowerCase())) headers.set("vary", `${existing}, ${value}`);
 }
 
+
+function canonicalSiteHostname(hostname) {
+  return String(hostname ?? "").toLowerCase().replace(/^www\./, "");
+}
+
+function isSafeMarkdownRedirect(fromUrl, redirectUrl, isPublicPage) {
+  if (!["http:", "https:"].includes(redirectUrl.protocol)) return false;
+  if (canonicalSiteHostname(redirectUrl.hostname) !== canonicalSiteHostname(fromUrl.hostname)) return false;
+  if (redirectUrl.search) return false;
+  return Boolean(isPublicPage(redirectUrl.pathname));
+}
+
 export async function maybeServeMarkdown(request, fetchHtml, isPublicPage) {
   if (!["GET", "HEAD"].includes(request.method)) return null;
   const url = new URL(request.url);
@@ -301,6 +317,12 @@ export async function maybeServeMarkdown(request, fetchHtml, isPublicPage) {
     const location = upstream.headers.get("location");
     if (location) {
       const redirectUrl = new URL(location, htmlUrl);
+      if (!isSafeMarkdownRedirect(htmlUrl, redirectUrl, isPublicPage)) {
+        return new Response("Not found", {
+          status: 404,
+          headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
       upstream = await fetchHtml(new Request(redirectUrl.toString(), {
         headers,
         method: "GET",
