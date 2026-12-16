@@ -113,6 +113,19 @@ function cookieOpts(maxAge: number) {
   };
 }
 
+function applySecurityHeaders(response: NextResponse): NextResponse {
+  const headers: [string, string][] = [
+    ["Strict-Transport-Security", "max-age=63072000; includeSubDomains"],
+    ["X-Content-Type-Options", "nosniff"],
+    ["X-Frame-Options", "SAMEORIGIN"],
+    ["Referrer-Policy", "strict-origin-when-cross-origin"],
+  ];
+  for (const [key, value] of headers) {
+    if (!response.headers.has(key)) response.headers.set(key, value);
+  }
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   const redirected = httpsRedirect(request);
   if (redirected) return redirected;

@@ -32,7 +32,9 @@ function decodeEntities(value) {
 }
 
 function stripTags(value) {
-  return String(value ?? "").replace(/<[^>]*>/g, " ");
+  return String(value ?? "")
+    .replace(/<\/?(?:p|div|section|article|main|aside|ul|ol|dl|dt|dd|li|table|thead|tbody|tr|td|th|br|blockquote|h[1-6]|figure|figcaption)\b[^>]*>/gi, " ")
+    .replace(/<[^>]*>/g, "");
 }
 
 function cleanInline(value) {
@@ -129,6 +131,7 @@ export function htmlToMarkdown(html, sourceUrl) {
     .replace(/<(?:nav|form|button|select|textarea)\b[\s\S]*?<\/(?:nav|form|button|select|textarea)>/gi, " ");
 
   source = convertImages(source, sourceUrl);
+  source = source.replace(/<\/a>\s*<a\b/gi, "</a>\n<a");
   source = convertAnchors(source, sourceUrl);
   source = convertTables(source);
   source = source
@@ -157,7 +160,8 @@ export function htmlToMarkdown(html, sourceUrl) {
       const text = cleanInline(inner);
       return text ? `\n- ${escapeMarkdownText(text)}` : "\n";
     })
-    .replace(/<\/?(?:p|div|section|article|main|aside|ul|ol|dl|dt|dd|figure|figcaption|hr|noscript|header|footer)\b[^>]*>/gi, "\n");
+    .replace(/<\/?(?:p|div|section|article|main|aside|ul|ol|dl|dt|dd|figure|figcaption|hr|noscript|header|footer)\b[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, "");
 
   const markdown = cleanupMarkdown(source);
   if (!markdown) return "";
