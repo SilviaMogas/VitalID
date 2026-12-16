@@ -41,6 +41,37 @@ function cleanInline(value) {
   return decodeEntities(stripTags(value)).replace(/\s+/g, " ").trim();
 }
 
+
+function inlineTextLength(value) {
+  return decodeEntities(String(value ?? "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<[^>]*>/g, ""))
+    .replace(/\s+/g, "").length;
+}
+
+function separateInlineBoundaries(source) {
+  const inlineTags = "span|time|strong|b|em|i|code|small|abbr";
+  const boundary = new RegExp(
+    `(<(${inlineTags})\\b[^>]*>(?:(?!<\\/\\2>)[\\s\\S])*<\\/\\2>)(\\s*)(?=(?:<\\/(?:${inlineTags})\\s*>)*<(?:${inlineTags})\\b|[\\p{L}\\p{N}])`,
+    "giu",
+  );
+  return String(source ?? "").replace(boundary, (match, element, _tag, whitespace) => {
+    if (whitespace || inlineTextLength(element) <= 1) return match;
+    return `${element} `;
+  });
+}
+
+function stripAriaHidden(source) {
+  let current = String(source ?? "");
+  let previous = "";
+  const hidden = /<([a-z][a-z0-9-]*)\b(?=[^>]*\saria-hidden\s*=\s*(?:"true"|'true'|true))[^>]*(?:\/>|>[\s\S]*?<\/\1>)/gi;
+  while (current !== previous) {
+    previous = current;
+    current = current.replace(hidden, " ");
+  }
+  return current;
+}
+
 function escapeMarkdownText(value) {
   // Links and images have already been emitted as Markdown by the time most
   // block-level cleanup runs, so brackets must pass through here.
@@ -54,6 +85,17 @@ function escapeTableCell(value) {
 function readAttribute(attrs, name) {
   const match = String(attrs ?? "").match(new RegExp(`${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"));
   return match ? decodeEntities(match[1] ?? match[2] ?? match[3] ?? "") : "";
+}
+
+
+function applyAriaLabels(source) {
+  return String(source ?? "").replace(
+    /<(a|p|span|h[1-6])\b([^>]*)>[\s\S]*?<\/\1>/gi,
+    (match, _tag, attrs) => {
+      const label = readAttribute(attrs, "aria-label");
+      return label ? ` ${label} ` : match;
+    },
+  );
 }
 
 function absoluteUrl(href, baseUrl) {
@@ -110,6 +152,8 @@ function convertTables(source) {
 
 function cleanupMarkdown(value) {
   return decodeEntities(value)
+    .replace(/([\p{Ll}][,;])(?=[\p{L}])/gu, "$1 ")
+    .replace(/([\p{Ll}])\.(?=[\p{Lu}])/gu, "$1. ")
     .replace(/\r/g, "")
     .replace(/[ \t]+\n/g, "\n")
     .split("\n")
@@ -120,15 +164,33 @@ function cleanupMarkdown(value) {
     .trim();
 }
 
+
+function hydrateSuspenseFragments(html) {
+  const fragments = new Map();
+  const withoutFragments = String(html ?? "").replace(
+    /<div\s+hidden\s+id=["']S:(\d+)["'][^>]*>([\s\S]*?)<\/div>\s*<script/gi,
+    (_match, id, fragment) => {
+      fragments.set(id, fragment);
+      return "<script";
+    },
+  );
+  return withoutFragments.replace(
+    /<template\s+id=["']B:(\d+)["'][^>]*><\/template>/gi,
+    (match, id) => fragments.get(id) ?? match,
+  );
+}
+
 export function htmlToMarkdown(html, sourceUrl) {
-  const mainMatch = String(html ?? "").match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
-  const bodyMatch = String(html ?? "").match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
-  let source = mainMatch?.[1] ?? bodyMatch?.[1] ?? String(html ?? "");
+  const hydratedHtml = hydrateSuspenseFragments(html);
+  const mainMatch = hydratedHtml.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  const bodyMatch = hydratedHtml.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+  let source = mainMatch?.[1] ?? bodyMatch?.[1] ?? hydratedHtml;
 
   source = source
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(?:script|style|svg|template|iframe|object|canvas)\b[\s\S]*?<\/(?:script|style|svg|template|iframe|object|canvas)>/gi, " ")
-    .replace(/<(?:nav|form|button|select|textarea)\b[\s\S]*?<\/(?:nav|form|button|select|textarea)>/gi, " ");
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style|svg|template|iframe|object|canvas)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(nav|form|button|select|textarea)\b[\s\S]*?<\/\1>/gi, " ");
+  source = separateInlineBoundaries(stripAriaHidden(applyAriaLabels(source)));
 
   source = convertImages(source, sourceUrl);
   source = source.replace(/<\/a>\s*<a\b/gi, "</a>\n<a");
@@ -148,6 +210,10 @@ export function htmlToMarkdown(html, sourceUrl) {
       const text = cleanInline(inner).replace(/`/g, "\\`");
       return text ? `\`${text}\`` : " ";
     })
+    .replace(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, (_match, inner) => {
+      const text = cleanInline(inner);
+      return text ? `\n- ${escapeMarkdownText(text)}` : "\n";
+    })
     .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_match, level, inner) => {
       const text = escapeMarkdownText(cleanInline(inner));
       return text ? `\n\n${"#".repeat(Number(level))} ${text}\n\n` : "\n\n";
@@ -155,10 +221,6 @@ export function htmlToMarkdown(html, sourceUrl) {
     .replace(/<blockquote\b[^>]*>([\s\S]*?)<\/blockquote>/gi, (_match, inner) => {
       const text = cleanInline(inner);
       return text ? `\n\n> ${escapeMarkdownText(text)}\n\n` : "\n\n";
-    })
-    .replace(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, (_match, inner) => {
-      const text = cleanInline(inner);
-      return text ? `\n- ${escapeMarkdownText(text)}` : "\n";
     })
     .replace(/<\/?(?:p|div|section|article|main|aside|ul|ol|dl|dt|dd|figure|figcaption|hr|noscript|header|footer)\b[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, "");
