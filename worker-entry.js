@@ -23,7 +23,9 @@ export default {
       isPublicPage,
     );
     if (markdownResponse) return markdownResponse;
-    const response = await handler.fetch(request, env, ctx);
+    const response = url.pathname === "/llms.txt"
+      ? await env.ASSETS.fetch(request)
+      : await handler.fetch(request, env, ctx);
     const withNote = await withLlmsMarkdownNote(response, url.pathname);
     return withMarkdownDiscovery(withNote, url, isPublicPage);
   },
