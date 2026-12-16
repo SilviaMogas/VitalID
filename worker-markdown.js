@@ -38,9 +38,11 @@ function stripTags(value) {
 }
 
 function cleanInline(value) {
-  return decodeEntities(stripTags(value)).replace(/\s+/g, " ").trim();
+  return decodeEntities(stripTags(value)).replaceAll(INLINE_BOUNDARY, " ").replace(/\s+/g, " ").trim();
 }
 
+
+const INLINE_BOUNDARY = "\uE000";
 
 function inlineTextLength(value) {
   return decodeEntities(String(value ?? "")
@@ -57,7 +59,7 @@ function separateInlineBoundaries(source) {
   );
   return String(source ?? "").replace(boundary, (match, element, _tag, whitespace) => {
     if (whitespace || inlineTextLength(element) <= 1) return match;
-    return `${element} `;
+    return `${element}${INLINE_BOUNDARY}`;
   });
 }
 
@@ -122,10 +124,13 @@ function cleanAnchorLabel(value) {
   const broken = String(value ?? "")
     .replace(/<br\s*\/?\s*>/gi, "\n")
     .replace(/<\/?(?:p|div|section|article|main|aside|ul|ol|dl|dt|dd|li|table|thead|tbody|tr|td|th|blockquote|h[1-6]|figure|figcaption)\b[^>]*>/gi, "\n");
-  return decodeEntities(broken.replace(/<[^>]*>/g, ""))
-    .split(/\n+/)
+  const decoded = decodeEntities(broken.replace(/<[^>]*>/g, ""));
+  const withoutImages = decoded.replace(/!\[[^\]]*\]\([^)]*\)/g, "\n");
+  const textSource = withoutImages.replace(/[\s\uE000]+/g, "").trim() ? withoutImages : decoded;
+  return textSource
+    .split(/[\n\uE000]+/)
     .map((part) => part.replace(/\s+/g, " ").trim())
-    .filter(Boolean)
+    .filter((part) => part && !/^[→↗↘←↓↑\-–—]$/.test(part))
     .join(" — ");
 }
 
@@ -137,7 +142,11 @@ function convertAnchors(source, baseUrl) {
     const text = label || href;
     const parts = text.split(" — ").map((part) => part.trim()).filter(Boolean);
     if (parts.length > 1) {
-      return `[${escapeMarkdownText(parts[0])}](${href}) — ${escapeMarkdownText(parts.slice(1).join(" — "))}`;
+      const numbered = /^\d{1,2}$/.test(parts[0]) && parts[1].length <= 80;
+      const linkText = numbered ? `${parts[0]} ${parts[1]}` : parts[0];
+      const rest = parts.slice(numbered ? 2 : 1);
+      if (!rest.length) return `[${escapeMarkdownText(linkText)}](${href})`;
+      return `[${escapeMarkdownText(linkText)}](${href}) — ${escapeMarkdownText(rest.join(" — "))}`;
     }
     return `[${escapeMarkdownText(text)}](${href})`;
   });
@@ -168,6 +177,7 @@ function convertTables(source) {
 
 function cleanupMarkdown(value) {
   return decodeEntities(value)
+    .replaceAll(INLINE_BOUNDARY, " ")
     .replace(/([\p{Ll}][,;])(?=[\p{L}])/gu, "$1 ")
     .replace(/([\p{Ll}])\.(?=[\p{Lu}])/gu, "$1. ")
     .replace(/\r/g, "")
@@ -302,11 +312,10 @@ export async function maybeServeMarkdown(request, fetchHtml, isPublicPage) {
   htmlUrl.pathname = sourcePath;
   htmlUrl.search = "";
   htmlUrl.hash = "";
-  const headers = new Headers(request.headers);
-  headers.set("accept", "text/html,application/xhtml+xml");
-  headers.set("accept-encoding", "identity");
-  headers.delete("if-none-match");
-  headers.delete("if-modified-since");
+  const headers = new Headers({
+    "accept": "text/html,application/xhtml+xml",
+    "accept-encoding": "identity",
+  });
   const htmlRequest = new Request(htmlUrl.toString(), {
     headers,
     method: "GET",
