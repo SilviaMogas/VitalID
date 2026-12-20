@@ -2,11 +2,7 @@ import { notFound } from "next/navigation";
 import { PitchDeck } from "@/components/pitch/PitchDeck";
 import { PITCH_DECK_SLUG } from "@/lib/pitch-deck";
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return [{ slug: PITCH_DECK_SLUG }];
-}
+export const dynamic = "force-dynamic";
 
 export default async function PitchDeckPage({
   params,
