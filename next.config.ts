@@ -50,6 +50,14 @@ const nextConfig: NextConfig = {
         source: "/api/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      {
+        // Unlisted briefing. Keep the secret slug out of robots.txt; headers cover every /deck path.
+        source: "/deck/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
       ...[
         "/", "/share/:path*", "/checkout/:path*", "/onboarding/:path*",
         "/signin/:path*", "/signup/:path*", "/welcome/:path*", "/trends/:path*",

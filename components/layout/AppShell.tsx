@@ -201,6 +201,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       : DEMO_IDENTITY.localizedName?.[locale] ?? DEMO_IDENTITY.fullName;
   const avatarPhoto = status === "member" ? account?.photoUrl : DEMO_IDENTITY.photoUrl;
 
+  // Unlisted investor briefing: no app chrome, splash, or guest gate.
+  if (pathname.startsWith("/deck")) {
+    return <div className="min-h-dvh bg-canvas text-ink">{children}</div>;
+  }
+
   if (isBare) {
     return (
       <div
