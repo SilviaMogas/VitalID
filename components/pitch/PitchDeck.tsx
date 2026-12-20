@@ -306,6 +306,7 @@ export function PitchDeck() {
     (next: number) => {
       setIndex(Math.max(0, Math.min(last, next)));
       setOverview(false);
+      window.scrollTo(0, 0);
     },
     [last],
   );
@@ -315,6 +316,14 @@ export function PitchDeck() {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "BUTTON" || target.tagName === "A" || target.isContentEditable)) {
         if (event.key === " " || event.key === "Enter") return;
+      }
+      if (overview) {
+        if (event.key === "Escape") {
+          setOverview(false);
+        } else if (event.key === "o" || event.key === "O") {
+          setOverview(false);
+        }
+        return;
       }
       if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
         event.preventDefault();
@@ -328,18 +337,16 @@ export function PitchDeck() {
       } else if (event.key === "End") {
         event.preventDefault();
         go(last);
-      } else if (event.key === "Escape") {
-        setOverview(false);
       } else if (event.key === "o" || event.key === "O") {
-        setOverview((value) => !value);
+        setOverview(true);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, index, last]);
+  }, [go, index, last, overview]);
 
   return (
-    <div className={`deck-root ${overview ? "deck-overview" : "deck-present"}`}>
+    <div lang="en-GB" dir="ltr" className={`deck-root ${overview ? "deck-overview" : "deck-present"}`}>
       <div className="deck-stage">
         {SLIDES.map((slide, n) => {
           const active = overview || n === index;
