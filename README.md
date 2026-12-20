@@ -293,6 +293,7 @@ Everything landed through reviewed pull requests with lint + type-check + build 
 | Document | Content |
 |---|---|
 | [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md) | MVP scope, golden path, work split |
+| [`docs/CODESTORM-SERVERPOD-2026-12.md`](docs/CODESTORM-SERVERPOD-2026-12.md) | Isolated CodeStorm reuse plan, Serverpod boundary and acceptance criteria |
 | [`docs/COORDINATION.md`](docs/COORDINATION.md) | Multi-agent coordination contract |
 | [`docs/SHARING.md`](docs/SHARING.md) | Sharing security model & API |
 | [`docs/SUPABASE.md`](docs/SUPABASE.md) | Database, RLS, store switching |
