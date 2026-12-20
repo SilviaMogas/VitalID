@@ -131,7 +131,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { status, account, enterAsFatima, signOut: authSignOut } = useAuth();
   const { refresh: refreshMembership } = useMembership();
 
-  const isBare = BARE_PREFIXES.some((p) => pathname.startsWith(p));
+  const isDeck = pathname.startsWith("/deck");
+  const isBare = isDeck || BARE_PREFIXES.some((p) => pathname.startsWith(p));
   const isCore = !isBare && pathname !== "/welcome";
 
   // The intro (splash → welcome) plays on every full page load that lands on the home,
@@ -200,6 +201,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? account?.firstName || t("profile.you")
       : DEMO_IDENTITY.localizedName?.[locale] ?? DEMO_IDENTITY.fullName;
   const avatarPhoto = status === "member" ? account?.photoUrl : DEMO_IDENTITY.photoUrl;
+
+  // Unlisted investor briefing: no app chrome, splash, or guest gate.
+  if (isDeck) {
+    return <div className="min-h-dvh bg-canvas text-ink">{children}</div>;
+  }
 
   if (isBare) {
     return (

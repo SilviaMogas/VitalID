@@ -27,3 +27,14 @@ test('health dashboards and account workflows carry noindex headers', async () =
   assert.ok(policy.disallow.includes('/wellness'));
   assert.ok(!policy.allow.includes('/$'));
 });
+
+test('the unlisted briefing stays out of the sitemap, robots.txt and indexable headers', async () => {
+  const headers = await config.headers();
+  const rule = headers.find(entry => entry.source === '/deck/:path*');
+  assert.ok(rule);
+  assert.ok(rule.headers.some(header => header.key === 'X-Robots-Tag' && header.value === 'noindex, nofollow, noarchive'));
+  assert.ok(sitemap().every(entry => !new URL(entry.url).pathname.startsWith('/deck')));
+  const robotsText = JSON.stringify(robots());
+  assert.ok(!robotsText.includes('/deck'));
+  assert.ok(!robotsText.includes('s1gB4OvN0h9d7FcJxOTDikIL'));
+});
