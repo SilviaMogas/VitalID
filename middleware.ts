@@ -14,6 +14,7 @@ const REFRESH_SKEW_SECONDS = 60;
 const CSRF_EXEMPT_PREFIXES = [
   "/api/stripe/webhook",
   "/api/connectors/wearables/ingest",
+  "/api/connectors/pocket/webhook/",
   "/api/mobile/v1/",
   "/api/mcp/",
 ];

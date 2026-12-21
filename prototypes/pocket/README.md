@@ -1,5 +1,7 @@
 # Pocket → Vital ID: synthetic integration laboratory
 
+> Historical lab: the app integration now lives in `lib/connectors/pocket`, `app/api/connectors/pocket`, and `components/connectors/PocketConnectorCard.tsx`. See [current beta setup and release gates](../../docs/POCKET.md). The text below records the original isolated prototype; delivery semantics have since changed in Pocket's public documentation.
+
 **Status: isolated prototype, not a working Pocket connection.** No application
 route, catalogue entry, migration, credentials, live API call or production
 configuration was added. Run with Node 20+; no package installation is required:

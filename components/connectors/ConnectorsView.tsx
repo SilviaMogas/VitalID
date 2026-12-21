@@ -15,6 +15,7 @@ import { providerName } from "@/lib/connectors-i18n";
 import type { TranslationKey } from "@/lib/i18n";
 import { PLANS } from "@/lib/plans";
 import { ConnectorCard } from "@/components/connectors/ConnectorCard";
+import { PocketConnectorCard } from "@/components/connectors/PocketConnectorCard";
 import { WhoopConnectorCard } from "@/components/connectors/WhoopConnectorCard";
 import { SolanaWearables } from "@/components/connectors/SolanaWearables";
 import type { WhoopConnectionPublic } from "@/lib/connectors/whoop/types";
@@ -86,6 +87,8 @@ export function ConnectorsView({ whoop }: { whoop: WhoopConnectionPublic }) {
           </span>
         </p>
       </section>
+
+      <PocketConnectorCard />
 
       <SolanaWearables />
 
