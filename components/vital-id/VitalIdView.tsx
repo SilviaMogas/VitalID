@@ -6,6 +6,7 @@ import { PremiumShowcase } from "@/components/membership/PremiumShowcase";
 import type { VitalIdSnapshot } from "@/types";
 import { CredentialCard } from "@/components/vital-id/CredentialCard";
 import { PhotoUploader } from "@/components/vital-id/PhotoUploader";
+import { PocketConnectorCard } from "@/components/connectors/PocketConnectorCard";
 import { WalletIdentity } from "@/components/vital-id/WalletIdentity";
 import { MascotNote } from "@/components/mascot/MascotNote";
 import {
@@ -71,6 +72,9 @@ export function VitalIdView({
       <div className="rise" style={{ ["--i" as string]: 5 }}>
         <HealthProfileSection profile={healthProfile} />
       </div>
+
+      {/* Pocket notes are member-only; never added to the share snapshot. */}
+      <PocketConnectorCard />
 
       {/* Membership plan showcase */}
       <PremiumShowcase />

@@ -47,6 +47,10 @@ authorized account ID. A link is not a bearer grant. Existing shares without a
 recipient assignment are owner-only. The signup flow auto-confirms email addresses,
 so email alone is **not** treated as verified recipient identity.
 
+## Pocket private memory (beta)
+
+The member-only Pocket connector is available in Connectors and Vital ID when configured. It supports user-approved personal summaries, signed update/deletion notifications, and local withdrawal. See [setup, consent and release gates](docs/POCKET.md). This is an independent integration, not an official partnership.
+
 ## The problem
 
 Health data is scattered across rings, watches, nutrition apps and medical records. When it matters —
