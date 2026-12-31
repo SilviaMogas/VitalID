@@ -1,13 +1,5 @@
-/**
- * "Designed by famouspigeon.site" credit, rendered once beneath the legal links
- * in every public footer (bare pages, auth frame, welcome screen).
- *
- * LOGO: the official Famous Pigeon logo is not in this repository yet. Drop the
- * supplied file at `public/brand/famous-pigeon.svg` (or .png) and set
- * FAMOUS_PIGEON_LOGO_SRC to its path. Until then only the text credit renders.
- * Do not substitute a drawn or emoji pigeon.
- */
-const FAMOUS_PIGEON_LOGO_SRC: string | null = null;
+/** Animated official Famous Pigeon credit. */
+const FAMOUS_PIGEON_LOGO_SRC: string | null = "/brand/famous-pigeon-crowned.png";
 
 export function DesignerCredit({ className = "" }: { className?: string }) {
   return (
