@@ -239,6 +239,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="flex-1 px-5 pb-12 pt-4" key={locale}>{children}</main>
         <footer className="px-5 pb-8 text-center text-xs text-muted">
           <LegalLinks />
+          <span className="mx-2 text-line" aria-hidden>·</span><a href="https://www.silviamogas.com/projects" className="font-medium text-ink-2 hover:text-brand">{locale === "en" ? "Ecosystem" : "المشاريع"}</a>
+          <p className="mt-3">© {Math.max(2027, new Date().getFullYear())} BMBWeb3 Global FZCO</p>
           <DesignerCredit />
         </footer>
       </div>
