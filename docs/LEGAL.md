@@ -9,7 +9,7 @@ banner until that review lands.
 
 | Piece | Where | Notes |
 |---|---|---|
-| Privacy Policy (draft) | `/privacy` (single `app/[doc]` route, `dynamicParams=false`) | EN + AR, follows the app's locale toggle. |
+| Privacy Policy (draft) | `/privacy` (`app/privacy/page.tsx`) | EN + AR, follows the app's locale toggle. |
 | Terms of Service (draft) | `/terms` | EN + AR. |
 | Terms/privacy acceptance | `TermsConsent` checkbox at `/signup` | Unchecked by default; records `privacy_policy` + `terms_of_service`. |
 | Explicit health-data consent | `HealthDataConsent` checkbox at `/signup` and before the first WHOOP connect | Separate act from terms acceptance; never pre-ticked. |

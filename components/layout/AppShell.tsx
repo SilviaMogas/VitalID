@@ -18,6 +18,7 @@ import { TabIntro } from "@/components/layout/TabIntro";
 import { DemoBadge } from "@/components/layout/DemoBadge";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { DesignerCredit } from "@/components/legal/DesignerCredit";
+import { isKnownPagePath } from "@/lib/app-routes";
 
 /** Routes rendered without the app navigation (auth + setup journey, public share view, legal and brand pages). */
 const BARE_PREFIXES = ["/shared", "/signup", "/signin", "/checkout", "/pricing", "/brand", "/onboarding", "/privacy", "/terms"];
@@ -132,7 +133,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { refresh: refreshMembership } = useMembership();
 
   const isDeck = pathname.startsWith("/deck");
-  const isBare = isDeck || BARE_PREFIXES.some((p) => pathname.startsWith(p));
+  const isMissingPage = !isKnownPagePath(pathname);
+  const isBare = isDeck || isMissingPage || BARE_PREFIXES.some((p) => pathname.startsWith(p));
   const isCore = !isBare && pathname !== "/welcome";
 
   // The intro (splash → welcome) plays on every full page load that lands on the home,
@@ -213,18 +215,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`mx-auto flex min-h-dvh w-full max-w-md flex-col ${
           pathname.startsWith("/pricing") || pathname.startsWith("/brand")
             ? "md:max-w-5xl"
-            : pathname === "/privacy" || pathname === "/terms"
+            : isMissingPage || pathname === "/privacy" || pathname === "/terms"
               ? "md:max-w-3xl"
               : "md:max-w-2xl"
         }`}
       >
-        {BARE_HEADER_PREFIXES.some((p) => pathname.startsWith(p)) && (
+        {(isMissingPage || BARE_HEADER_PREFIXES.some((p) => pathname.startsWith(p))) && (
           <header className="flex items-center justify-between px-5 pt-5">
             <Brand compact />
             <div className="flex items-center gap-2">
-              {pathname.startsWith("/onboarding") && <PlanBadge />}
+              {!isMissingPage && pathname.startsWith("/onboarding") && <PlanBadge />}
               <LangButton />
-              {status === "member" && pathname.startsWith("/onboarding") && (
+              {!isMissingPage && status === "member" && pathname.startsWith("/onboarding") && (
                 <button
                   type="button"
                   onClick={signOut}

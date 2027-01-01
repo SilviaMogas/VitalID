@@ -24,6 +24,7 @@ jobs:
       - run: npm run lint
       - run: ./node_modules/.bin/tsc --noEmit -p .
       - run: npm run build
+      - run: npm run test:unknown-routes
 
   mobile:
     runs-on: ubuntu-latest
