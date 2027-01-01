@@ -134,8 +134,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const isDeck = pathname.startsWith("/deck");
   const isMissingPage = !isKnownPagePath(pathname);
-  const isBare = isDeck || BARE_PREFIXES.some((p) => pathname.startsWith(p));
-  const isCore = !isBare && !isMissingPage && pathname !== "/welcome";
+  const isBare = isDeck || isMissingPage || BARE_PREFIXES.some((p) => pathname.startsWith(p));
+  const isCore = !isBare && pathname !== "/welcome";
 
   // The intro (splash → welcome) plays on every full page load that lands on the home,
   // regardless of session. It is dismissed for the rest of the SPA session once the user
@@ -209,43 +209,24 @@ export function AppShell({ children }: { children: ReactNode }) {
     return <div className="min-h-dvh bg-canvas text-ink">{children}</div>;
   }
 
-  // Unknown URLs must show the not-found page, including for signed-out visitors.
-  if (isMissingPage) {
-    return (
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col md:max-w-3xl">
-        <header className="flex items-center justify-between px-5 pt-5">
-          <Brand compact />
-          <LangButton />
-        </header>
-        <main className="flex-1 px-5 pb-12 pt-4" key={locale}>{children}</main>
-        <footer className="px-5 pb-8 text-center text-xs text-muted">
-          <LegalLinks />
-          <span className="mx-2 text-line" aria-hidden>·</span><a href="https://www.silviamogas.com/projects" className="font-medium text-ink-2 hover:text-brand">{locale === "en" ? "Ecosystem" : "المشاريع"}</a>
-          <p className="mt-3">© {Math.max(2027, new Date().getFullYear())} BMBWeb3 Global FZCO</p>
-          <DesignerCredit />
-        </footer>
-      </div>
-    );
-  }
-
   if (isBare) {
     return (
       <div
         className={`mx-auto flex min-h-dvh w-full max-w-md flex-col ${
           pathname.startsWith("/pricing") || pathname.startsWith("/brand")
             ? "md:max-w-5xl"
-            : pathname === "/privacy" || pathname === "/terms"
+            : isMissingPage || pathname === "/privacy" || pathname === "/terms"
               ? "md:max-w-3xl"
               : "md:max-w-2xl"
         }`}
       >
-        {BARE_HEADER_PREFIXES.some((p) => pathname.startsWith(p)) && (
+        {(isMissingPage || BARE_HEADER_PREFIXES.some((p) => pathname.startsWith(p))) && (
           <header className="flex items-center justify-between px-5 pt-5">
             <Brand compact />
             <div className="flex items-center gap-2">
-              {pathname.startsWith("/onboarding") && <PlanBadge />}
+              {!isMissingPage && pathname.startsWith("/onboarding") && <PlanBadge />}
               <LangButton />
-              {status === "member" && pathname.startsWith("/onboarding") && (
+              {!isMissingPage && status === "member" && pathname.startsWith("/onboarding") && (
                 <button
                   type="button"
                   onClick={signOut}
