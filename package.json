@@ -18,7 +18,8 @@
     "test:share-client-race": "node --experimental-strip-types --no-warnings --import ./scripts/test/register.mjs --test scripts/test/share-client-refresh-race.test.mjs",
     "test:auth-throttle": "node --experimental-strip-types --no-warnings --test scripts/test/login-throttle.test.mjs scripts/test/signup-throttle.test.mjs",
     "test:db-grants": "node --test scripts/test/db-grants.test.mjs",
-    "test:pocket": "node --experimental-strip-types --no-warnings --test scripts/test/pocket-connector.test.mjs scripts/test/pocket-route.test.mjs"
+    "test:pocket": "node --experimental-strip-types --no-warnings --test scripts/test/pocket-connector.test.mjs scripts/test/pocket-route.test.mjs",
+    "test:unknown-routes": "node --experimental-strip-types --no-warnings --test --test-force-exit --test-timeout=60000 scripts/test/unknown-routes.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",

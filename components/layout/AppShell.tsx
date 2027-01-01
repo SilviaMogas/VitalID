@@ -18,6 +18,7 @@ import { TabIntro } from "@/components/layout/TabIntro";
 import { DemoBadge } from "@/components/layout/DemoBadge";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { DesignerCredit } from "@/components/legal/DesignerCredit";
+import { isKnownPagePath } from "@/lib/app-routes";
 
 /** Routes rendered without the app navigation (auth + setup journey, public share view, legal and brand pages). */
 const BARE_PREFIXES = ["/shared", "/signup", "/signin", "/checkout", "/pricing", "/brand", "/onboarding", "/privacy", "/terms"];
@@ -132,8 +133,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { refresh: refreshMembership } = useMembership();
 
   const isDeck = pathname.startsWith("/deck");
+  const isMissingPage = !isKnownPagePath(pathname);
   const isBare = isDeck || BARE_PREFIXES.some((p) => pathname.startsWith(p));
-  const isCore = !isBare && pathname !== "/welcome";
+  const isCore = !isBare && !isMissingPage && pathname !== "/welcome";
 
   // The intro (splash → welcome) plays on every full page load that lands on the home,
   // regardless of session. It is dismissed for the rest of the SPA session once the user
@@ -205,6 +207,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Unlisted investor briefing: no app chrome, splash, or guest gate.
   if (isDeck) {
     return <div className="min-h-dvh bg-canvas text-ink">{children}</div>;
+  }
+
+  // Unknown URLs must show the not-found page, including for signed-out visitors.
+  if (isMissingPage) {
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col md:max-w-3xl">
+        <header className="flex items-center justify-between px-5 pt-5">
+          <Brand compact />
+          <LangButton />
+        </header>
+        <main className="flex-1 px-5 pb-12 pt-4" key={locale}>{children}</main>
+        <footer className="px-5 pb-8 text-center text-xs text-muted">
+          <LegalLinks />
+          <span className="mx-2 text-line" aria-hidden>·</span><a href="https://www.silviamogas.com/projects" className="font-medium text-ink-2 hover:text-brand">{locale === "en" ? "Ecosystem" : "المشاريع"}</a>
+          <p className="mt-3">© {Math.max(2027, new Date().getFullYear())} BMBWeb3 Global FZCO</p>
+          <DesignerCredit />
+        </footer>
+      </div>
+    );
   }
 
   if (isBare) {
